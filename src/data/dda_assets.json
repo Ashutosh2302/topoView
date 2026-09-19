@@ -1,0 +1,517 @@
+{
+  "complex": "DDA Poorvi Delhi Khel Parisar",
+  "surveyed_on": "2026-09-19",
+  "note": "Sample data \u2014 replace with actual survey counts",
+  "buildings": {
+    "Bedminton Hall": {
+      "fans": 8,
+      "ac": 0,
+      "coolers": 4,
+      "lights": 14,
+      "fire_extinguishers": 2,
+      "cctv": 2,
+      "water_coolers": 1,
+      "projectors": 0
+    },
+    "12.GYM YOGA": {
+      "fans": 6,
+      "ac": 2,
+      "coolers": 2,
+      "lights": 10,
+      "fire_extinguishers": 2,
+      "cctv": 2,
+      "water_coolers": 1,
+      "projectors": 1
+    },
+    "Swimming Pool": {
+      "fans": 4,
+      "ac": 0,
+      "coolers": 2,
+      "lights": 8,
+      "fire_extinguishers": 1,
+      "cctv": 2,
+      "water_coolers": 1,
+      "projectors": 0
+    },
+    "T.T.Room": {
+      "fans": 4,
+      "ac": 0,
+      "coolers": 2,
+      "lights": 6,
+      "fire_extinguishers": 1,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "Admin Block": {
+      "fans": 3,
+      "ac": 2,
+      "coolers": 1,
+      "lights": 8,
+      "fire_extinguishers": 1,
+      "cctv": 2,
+      "water_coolers": 1,
+      "projectors": 1
+    },
+    "Old Gym": {
+      "fans": 5,
+      "ac": 0,
+      "coolers": 3,
+      "lights": 8,
+      "fire_extinguishers": 1,
+      "cctv": 1,
+      "water_coolers": 1,
+      "projectors": 0
+    },
+    "Squash Court Room": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 6,
+      "fire_extinguishers": 1,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "Arobic\\Canteen": {
+      "fans": 4,
+      "ac": 1,
+      "coolers": 1,
+      "lights": 8,
+      "fire_extinguishers": 1,
+      "cctv": 1,
+      "water_coolers": 1,
+      "projectors": 0
+    },
+    "Electrical Room": {
+      "fans": 1,
+      "ac": 1,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 2,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "11-Toilet": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "13.Toilet": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "Shop": {
+      "fans": 2,
+      "ac": 1,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 1,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "BC-01": {
+      "fans": 14,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 17,
+      "fire_extinguishers": 2,
+      "cctv": 2,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "BC-02": {
+      "fans": 5,
+      "ac": 4,
+      "coolers": 0,
+      "lights": 15,
+      "fire_extinguishers": 2,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "BC-03": {
+      "fans": 7,
+      "ac": 1,
+      "coolers": 0,
+      "lights": 14,
+      "fire_extinguishers": 1,
+      "cctv": 4,
+      "water_coolers": 0,
+      "projectors": 1
+    },
+    "BC-04": {
+      "fans": 13,
+      "ac": 2,
+      "coolers": 0,
+      "lights": 18,
+      "fire_extinguishers": 1,
+      "cctv": 4,
+      "water_coolers": 1,
+      "projectors": 1
+    },
+    "BC-05": {
+      "fans": 6,
+      "ac": 1,
+      "coolers": 2,
+      "lights": 7,
+      "fire_extinguishers": 1,
+      "cctv": 4,
+      "water_coolers": 0,
+      "projectors": 1
+    },
+    "BC-06": {
+      "fans": 9,
+      "ac": 4,
+      "coolers": 2,
+      "lights": 18,
+      "fire_extinguishers": 1,
+      "cctv": 4,
+      "water_coolers": 2,
+      "projectors": 0
+    },
+    "BC-07": {
+      "fans": 10,
+      "ac": 0,
+      "coolers": 2,
+      "lights": 19,
+      "fire_extinguishers": 3,
+      "cctv": 3,
+      "water_coolers": 2,
+      "projectors": 0
+    },
+    "BC-08": {
+      "fans": 5,
+      "ac": 0,
+      "coolers": 1,
+      "lights": 18,
+      "fire_extinguishers": 2,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "BC-09": {
+      "fans": 10,
+      "ac": 2,
+      "coolers": 3,
+      "lights": 16,
+      "fire_extinguishers": 2,
+      "cctv": 2,
+      "water_coolers": 1,
+      "projectors": 1
+    },
+    "BC-10": {
+      "fans": 7,
+      "ac": 2,
+      "coolers": 0,
+      "lights": 15,
+      "fire_extinguishers": 3,
+      "cctv": 2,
+      "water_coolers": 2,
+      "projectors": 2
+    },
+    "BC-11": {
+      "fans": 7,
+      "ac": 1,
+      "coolers": 3,
+      "lights": 12,
+      "fire_extinguishers": 2,
+      "cctv": 2,
+      "water_coolers": 2,
+      "projectors": 1
+    },
+    "BC-12": {
+      "fans": 4,
+      "ac": 1,
+      "coolers": 0,
+      "lights": 18,
+      "fire_extinguishers": 2,
+      "cctv": 4,
+      "water_coolers": 1,
+      "projectors": 0
+    },
+    "BC-13": {
+      "fans": 7,
+      "ac": 4,
+      "coolers": 2,
+      "lights": 9,
+      "fire_extinguishers": 3,
+      "cctv": 4,
+      "water_coolers": 1,
+      "projectors": 2
+    },
+    "BC-14": {
+      "fans": 11,
+      "ac": 1,
+      "coolers": 2,
+      "lights": 8,
+      "fire_extinguishers": 1,
+      "cctv": 3,
+      "water_coolers": 2,
+      "projectors": 2
+    },
+    "BC-15": {
+      "fans": 10,
+      "ac": 4,
+      "coolers": 3,
+      "lights": 11,
+      "fire_extinguishers": 1,
+      "cctv": 2,
+      "water_coolers": 2,
+      "projectors": 1
+    },
+    "BC-16": {
+      "fans": 5,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 8,
+      "fire_extinguishers": 3,
+      "cctv": 2,
+      "water_coolers": 2,
+      "projectors": 1
+    },
+    "BC-17": {
+      "fans": 13,
+      "ac": 0,
+      "coolers": 3,
+      "lights": 12,
+      "fire_extinguishers": 3,
+      "cctv": 4,
+      "water_coolers": 2,
+      "projectors": 1
+    },
+    "BC-18": {
+      "fans": 12,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 16,
+      "fire_extinguishers": 3,
+      "cctv": 3,
+      "water_coolers": 2,
+      "projectors": 1
+    },
+    "BC-19": {
+      "fans": 5,
+      "ac": 2,
+      "coolers": 3,
+      "lights": 8,
+      "fire_extinguishers": 2,
+      "cctv": 1,
+      "water_coolers": 2,
+      "projectors": 2
+    },
+    "BC-20": {
+      "fans": 8,
+      "ac": 4,
+      "coolers": 1,
+      "lights": 14,
+      "fire_extinguishers": 1,
+      "cctv": 3,
+      "water_coolers": 2,
+      "projectors": 2
+    },
+    "SPB-01": {
+      "fans": 5,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 3,
+      "fire_extinguishers": 1,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SPB-02": {
+      "fans": 5,
+      "ac": 0,
+      "coolers": 2,
+      "lights": 2,
+      "fire_extinguishers": 1,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SPB-03": {
+      "fans": 1,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 1,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SPB-04": {
+      "fans": 1,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 6,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SPB-05": {
+      "fans": 6,
+      "ac": 0,
+      "coolers": 1,
+      "lights": 8,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SPB-06": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 2,
+      "lights": 5,
+      "fire_extinguishers": 0,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SPB-07": {
+      "fans": 5,
+      "ac": 0,
+      "coolers": 2,
+      "lights": 5,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SPB-08": {
+      "fans": 6,
+      "ac": 0,
+      "coolers": 1,
+      "lights": 5,
+      "fire_extinguishers": 1,
+      "cctv": 1,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-01": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-02": {
+      "fans": 0,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 2,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-03": {
+      "fans": 1,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 1,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-04": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 2,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-05": {
+      "fans": 0,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 1,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-06": {
+      "fans": 0,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 1,
+      "fire_extinguishers": 1,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-07": {
+      "fans": 0,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 2,
+      "fire_extinguishers": 1,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-08": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-09": {
+      "fans": 2,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 2,
+      "fire_extinguishers": 1,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-10": {
+      "fans": 0,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 4,
+      "fire_extinguishers": 1,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    },
+    "SH-11": {
+      "fans": 0,
+      "ac": 0,
+      "coolers": 0,
+      "lights": 1,
+      "fire_extinguishers": 0,
+      "cctv": 0,
+      "water_coolers": 0,
+      "projectors": 0
+    }
+  }
+}
