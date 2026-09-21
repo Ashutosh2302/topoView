@@ -142,11 +142,11 @@ export default function Landing() {
             ))}
 
             {/* Add new */}
-            <div className="lv2-complex-card add">
+            {/* <div className="lv2-complex-card add">
               <div className="lv2-add-icon">+</div>
               <div className="lv2-add-label">Onboard a New Complex</div>
               <div className="lv2-add-sub">Upload DXF files to generate the map automatically</div>
-            </div>
+            </div> */}
           </div>
         </section>
 
