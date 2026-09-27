@@ -238,7 +238,7 @@ export default function Portal() {
   const toggleIndoorLayer = (key) => setIndoorLayers(prev => ({ ...prev, [key]: !prev[key] }));
   const [showTopoLayer, setShowTopoLayer]     = useState(true);
   const [showUnderground, setShowUnderground] = useState(true);
-  const [ugVisibility, setUgVisibility]     = useState({ water_pipe: true, drainage: true, electrical_conduit: true, telecom_cable: true });
+  const [ugVisibility, setUgVisibility]     = useState({ water_pipe: true, drainage: true, electrical_conduit: true, metallic_cable: true });
   const toggleUgLayer = (key) => setUgVisibility(prev => ({ ...prev, [key]: !prev[key] }));
   const [assetModal, setAssetModal]       = useState(null); // { buildingName, assets } | null
   const mapData        = useMemo(() => getMapData(activeComplex), [activeComplex]);
@@ -490,7 +490,7 @@ export default function Portal() {
                   { key: 'water_pipe',         label: 'Water Lines',   color: '#0ea5e9' },
                   { key: 'drainage',            label: 'Sewer / Drain', color: '#10b981' },
                   { key: 'electrical_conduit',  label: 'Electrical',    color: '#f97316' },
-                  { key: 'telecom_cable',       label: 'Telecom Cable', color: '#a855f7' },
+                  { key: 'metallic_cable',      label: 'Metallic Cable', color: '#a855f7' },
                 ].map(({ key, label, color }) => {
                   const isOn = ugVisibility[key];
                   return (

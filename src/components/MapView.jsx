@@ -350,7 +350,7 @@ export default function MapView({ topo, underground, labels, hiddenDxfLayers = [
         paint: { 'line-color': '#f97316', 'line-width': 2.5, 'line-dasharray': [6,3] } });
 
       map.addLayer({ id: 'ug-telecom', type: 'line', source: 'ug-src',
-        filter: eqFilter('telecom_cable'),
+        filter: eqFilter('metallic_cable'),
         paint: { 'line-color': '#a855f7', 'line-width': 2, 'line-dasharray': [5,4] } });
 
       map.addLayer({ id: 'ug-gas', type: 'line', source: 'ug-src',
