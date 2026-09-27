@@ -154,3 +154,28 @@ export function getInventory(complexId) {
 
   return counts;
 }
+
+// Returns { dxf_layer: count } for topo features only (used by sidebar).
+// Priority: Polygons (distinct enclosed areas) → Points → LineStrings with ≥4 coords
+// (short 2-3 point lines are internal markings like center lines or net marks, not objects)
+export function getInventoryByLayer(complexId) {
+  const ids = complexId === 'all' ? ['dda'] : [complexId];
+  const buckets = {}; // { layer: { Polygon, Point, LineString } }
+  ids.forEach(id => {
+    (TOPO_DATA[id]?.features ?? []).forEach(f => {
+      const layer = f.properties.dxf_layer;
+      if (!layer) return;
+      if (!buckets[layer]) buckets[layer] = { Polygon: 0, Point: 0, LineString: 0 };
+      if (f.geometry.type === 'LineString') {
+        if (f.geometry.coordinates.length >= 4) buckets[layer].LineString++;
+      } else {
+        buckets[layer][f.geometry.type]++;
+      }
+    });
+  });
+  const counts = {};
+  Object.entries(buckets).forEach(([layer, b]) => {
+    counts[layer] = b.Polygon || b.Point || b.LineString;
+  });
+  return counts;
+}

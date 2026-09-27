@@ -1,8 +1,8 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-// Blank canvas style — no base map tiles, just a clean white background
+// Blank canvas — no base map tiles, coordinates don't correspond to real geography
 const BLANK_STYLE = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -12,9 +12,23 @@ const BLANK_STYLE = {
   ],
 };
 
-// Indoor drawing center (where the floor plans actually sit in UTM/WGS84)
-const INDOOR_CENTER = [77.3338, 28.7056];
-const INDOOR_ZOOM   = 17.5;
+function dataBbox(geojson) {
+  let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+  (geojson?.features ?? []).forEach(f => {
+    const g = f.geometry;
+    const pts = g.type === 'Polygon' ? g.coordinates[0]
+               : g.type === 'LineString' ? g.coordinates
+               : [];
+    pts.forEach(([lon, lat]) => {
+      if (lon < minLon) minLon = lon;
+      if (lat < minLat) minLat = lat;
+      if (lon > maxLon) maxLon = lon;
+      if (lat > maxLat) maxLat = lat;
+    });
+  });
+  if (!isFinite(minLon)) return null;
+  return [[minLon, minLat], [maxLon, maxLat]];
+}
 
 function buildRoomPopup(props) {
   const sqm = props.area_sqm ? `${props.area_sqm.toFixed(2)} sqm` : '—';
@@ -40,87 +54,89 @@ export default function IndoorView({ indoor, layers, complexId, selectedBuilding
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: BLANK_STYLE,
-      center: INDOOR_CENTER,
-      zoom: INDOOR_ZOOM,
+      center: [77.3149, 28.6882],
+      zoom: 17,
       attributionControl: false,
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
     map.on('load', () => {
-      map.resize(); // correct size after modal animation settles
+      map.resize();
       map.addSource('indoor-src', { type: 'geojson', data: indoor });
 
-      // Walls — structural lines and polygons
+      const bbox = dataBbox(indoor);
+      if (bbox) {
+        map.fitBounds(bbox, { padding: 40, duration: 0, maxZoom: 20 });
+        setTimeout(() => map.triggerRepaint(), 100);
+      }
+
       map.addLayer({
         id: 'indoor-walls', type: 'line', source: 'indoor-src',
         filter: ['==', ['get', 'feature_type'], 'wall'],
         paint: { 'line-color': '#334155', 'line-width': 1.2, 'line-opacity': 0.85 },
       });
 
-      // Room fills
       map.addLayer({
         id: 'indoor-rooms-fill', type: 'fill', source: 'indoor-src',
         filter: ['==', ['get', 'feature_type'], 'room'],
-        paint: { 'fill-color': '#dbeafe', 'fill-opacity': 0.45 },
+        paint: { 'fill-color': '#f1ede8', 'fill-opacity': 0.8 },
       });
       map.addLayer({
         id: 'indoor-rooms-stroke', type: 'line', source: 'indoor-src',
         filter: ['==', ['get', 'feature_type'], 'room'],
-        paint: { 'line-color': '#2563eb', 'line-width': 1.5 },
+        paint: { 'line-color': '#6b7280', 'line-width': 1.5 },
       });
 
-      // Doors
       map.addLayer({
         id: 'indoor-doors', type: 'line', source: 'indoor-src',
         filter: ['==', ['get', 'feature_type'], 'door'],
         paint: { 'line-color': '#f97316', 'line-width': 1.2, 'line-opacity': 0.9 },
       });
 
-      // Windows
       map.addLayer({
         id: 'indoor-windows', type: 'line', source: 'indoor-src',
         filter: ['==', ['get', 'feature_type'], 'window'],
         paint: { 'line-color': '#38bdf8', 'line-width': 1.5 },
       });
 
-      // Room labels
       map.addLayer({
         id: 'indoor-labels', type: 'symbol', source: 'indoor-src',
-        filter: ['==', ['get', 'feature_type'], 'room'],
-        minzoom: 17,
+        filter: ['all', ['==', ['get', 'feature_type'], 'room'], ['==', ['get', 'is_label_room'], true]],
         layout: {
           'text-field': ['get', 'name'],
-          'text-font': ['Noto Sans Regular'],
+          'text-font': ['Noto Sans Bold'],
           'text-size': 11,
           'text-anchor': 'center',
+          'text-offset': [0, -0.7],
           'text-max-width': 8,
-          'text-allow-overlap': false,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
         },
         paint: {
-          'text-color': '#1e3a8a',
+          'text-color': '#1e293b',
           'text-halo-color': 'rgba(255,255,255,0.95)',
           'text-halo-width': 1.5,
         },
       });
 
-      // Area labels (sqm) — show at higher zoom
       map.addLayer({
         id: 'indoor-area-labels', type: 'symbol', source: 'indoor-src',
         filter: ['all',
           ['==', ['get', 'feature_type'], 'room'],
+          ['==', ['get', 'is_label_room'], true],
           ['!=', ['get', 'area_sqm'], null],
         ],
-        minzoom: 18,
+        minzoom: 17,
         layout: {
           'text-field': ['concat', ['to-string', ['round', ['get', 'area_sqm']]], ' sqm'],
           'text-font': ['Noto Sans Regular'],
           'text-size': 9,
           'text-anchor': 'center',
-          'text-offset': [0, 1.2],
-          'text-allow-overlap': false,
+          'text-offset': [0, 0.8],
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
         },
         paint: {
           'text-color': '#475569',
@@ -129,7 +145,6 @@ export default function IndoorView({ indoor, layers, complexId, selectedBuilding
         },
       });
 
-      // Click on rooms
       map.on('mouseenter', 'indoor-rooms-fill', () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', 'indoor-rooms-fill', () => { map.getCanvas().style.cursor = ''; });
       map.on('click', 'indoor-rooms-fill', e => {
@@ -143,7 +158,6 @@ export default function IndoorView({ indoor, layers, complexId, selectedBuilding
       });
     });
 
-    // Resize whenever the container changes size (e.g. opening inside a modal)
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(containerRef.current);
 
@@ -151,7 +165,6 @@ export default function IndoorView({ indoor, layers, complexId, selectedBuilding
     return () => { ro.disconnect(); popupRef.current?.remove(); map.remove(); mapRef.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Update data when complex changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -159,7 +172,6 @@ export default function IndoorView({ indoor, layers, complexId, selectedBuilding
     if (map.isStyleLoaded()) apply(); else map.once('load', apply);
   }, [complexId, indoor]);
 
-  // Fly to selected building
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedBuilding?.bbox) return;
@@ -168,7 +180,6 @@ export default function IndoorView({ indoor, layers, complexId, selectedBuilding
     if (map.isStyleLoaded()) fly(); else map.once('load', fly);
   }, [selectedBuilding]);
 
-  // Layer visibility
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.isStyleLoaded()) return;

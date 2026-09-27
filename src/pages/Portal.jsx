@@ -1,64 +1,140 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MapView from '../components/MapView';
-import { COMPLEXES, ALL_VIEW, getMapData, getInventory, getAssetTotals, ASSET_TYPES, ASSETS_DATA } from '../data/complexes';
+import IndoorView from '../components/IndoorView';
+import { COMPLEXES, ALL_VIEW, getMapData, getInventory, getInventoryByLayer, ASSET_TYPES, ASSETS_DATA } from '../data/complexes';
 
+// DXF layer display name corrections (matches MapView TYPO_CORRECTIONS)
+const DXF_DISPLAY = {
+  'Chambers (DCH_CHM_WCHM)': 'Chambers',
+  'Seftic Tank_Tank':         'Septic Tank',
+  'Basket Ball  Playground':  'Basketball Court',
+  'Volleyball Play Groud':    'Volleyball Court',
+  'Sketing Area':             'Skating Area',
+  'Fountion':                 'Fountain',
+  'Swimming Poll':            'Swimming Pool',
+  'BBumboo Tree':             'Bamboo Tree',
+  'Green_Belt':               'Green Belt',
+  'Draft Wall':               'Wall',
+  'Fence Wire':               'Fence',
+  'Tree-0 Bellow 0.30CM':    'Trees (< 30cm)',
+  'Tree-1 0.30CM TO 0.60CM': 'Trees (30–60cm)',
+  'Tree-2 0.60CM TO 0.90CM': 'Trees (60–90cm)',
+  'Tree-3 0.90CM. TO 1.80CM':'Trees (90cm–1.8m)',
+  'Tree-4 1.80CM TO ABOVE':  'Trees (> 1.8m)',
+  'Gym Area':                 'Gym',
+  'Foofball Ground':          'Football Ground',
+  'Existing Matellaed Road':  'Metalled Road',
+  'Building Residency':       'Residential Building',
+  'Building _Glass':          'Glass Building',
+  'Culvert_Brdige':           'Culvert / Bridge',
+  'Electric J Box':           'Electric J-Box',
+  'Main Hole':                'Manhole',
+  'Drain Hole':               'Drain Chamber',
+  'Sign Board':               'Sign Board',
+};
+const dxfLabel = (layer) => DXF_DISPLAY[layer] || layer;
+
+// Groups keyed by actual DXF layer names — items shown only if count > 0
 const INVENTORY_GROUPS = [
   {
     heading: 'Structures',
     items: [
-      { key: 'building',      label: 'Buildings',       color: '#64748b' },
-      { key: 'compound_wall', label: 'Compound Wall',   color: '#1e293b' },
-      { key: 'fence',         label: 'Fences / Walls',  color: '#78716c' },
-      { key: 'gate',          label: 'Gates',           color: '#f97316' },
+      { key: 'Building Commercial',       color: '#64748b' },
+      { key: 'Shed',                      color: '#64748b' },
+      { key: 'Semi Pucca Building',       color: '#64748b' },
+      { key: 'Electric Room',             color: '#64748b' },
+      { key: 'Toilet',                    color: '#64748b' },
+      { key: 'Building Residency',        color: '#64748b' },
+      { key: 'Building UC',               color: '#64748b' },
+      { key: 'Building _Glass',           color: '#64748b' },
+      { key: 'Temple',                    color: '#64748b' },
+      { key: 'Watch Tower',               color: '#64748b' },
+      { key: 'Mobile Tower',              color: '#64748b' },
+      { key: 'Compound Wall',             color: '#1e293b' },
+      { key: 'Fence Wire',                color: '#78716c' },
+      { key: 'Draft Wall',                color: '#78716c' },
+      { key: 'Retaining Wall',            color: '#78716c' },
+      { key: 'Gate',                      color: '#f97316' },
+      { key: 'Stair',                     color: '#94a3b8' },
+      { key: 'Ramp',                      color: '#94a3b8' },
+      { key: 'Pier',                      color: '#94a3b8' },
+      { key: 'Chabutra',                  color: '#94a3b8' },
+      { key: 'Culvert_Brdige',            color: '#94a3b8' },
+      { key: 'Flag Pole',                 color: '#94a3b8' },
+      { key: 'Porch',                     color: '#94a3b8' },
+      { key: 'Fountion',                  color: '#38bdf8' },
     ],
   },
   {
     heading: 'Sports & Recreation',
     items: [
-      { key: 'tennis_court',     label: 'Tennis Courts',     color: '#16a34a' },
-      { key: 'badminton_court',  label: 'Badminton Courts',  color: '#15803d' },
-      { key: 'cricket_ground',   label: 'Cricket Grounds',   color: '#166534' },
-      { key: 'basketball_court', label: 'Basketball Courts', color: '#14532d' },
-      { key: 'volleyball_court', label: 'Volleyball Courts', color: '#4ade80' },
-      { key: 'skating_area',     label: 'Skating Area',      color: '#86efac' },
-      { key: 'gym',              label: 'Gym',               color: '#22c55e' },
-      { key: 'yoga_area',        label: 'Yoga Area',         color: '#4ade80' },
-      { key: 'swimming_pool',    label: 'Swimming Pools',    color: '#38bdf8' },
-      { key: 'playground',       label: 'Playgrounds',       color: '#86efac' },
+      { key: 'Tennis Court',              color: '#16a34a' },
+      { key: 'Badminton Court',           color: '#15803d' },
+      { key: 'Cricket Ground',            color: '#166534' },
+      { key: 'Basket Ball  Playground',   color: '#14532d' },
+      { key: 'Volleyball Play Groud',     color: '#4ade80' },
+      { key: 'Sketing Area',             color: '#86efac' },
+      { key: 'Gym Area',                  color: '#22c55e' },
+      { key: 'Yoga Area',                 color: '#4ade80' },
+      { key: 'Swimming Poll',             color: '#38bdf8' },
+      { key: 'Play Ground',               color: '#86efac' },
+      { key: 'Sports Game',               color: '#86efac' },
+      { key: 'Foofball Ground',           color: '#86efac' },
+      { key: 'Kabaddi Khel Ground',       color: '#86efac' },
     ],
   },
   {
     heading: 'Greenery & Open Areas',
     items: [
-      { key: 'green_belt', label: 'Green Belt / Nursery', color: '#22c55e' },
-      { key: 'park',       label: 'Parks / Gardens',      color: '#16a34a' },
-      { key: 'tree',       label: 'Trees',                color: '#15803d' },
-      { key: 'water_body', label: 'Water Bodies',         color: '#38bdf8' },
+      { key: 'Green_Belt',                color: '#22c55e' },
+      { key: 'Nursery',                   color: '#16a34a' },
+      { key: 'Park-Garden',              color: '#16a34a' },
+      { key: 'Tree Plantation',           color: '#15803d' },
+      { key: 'Tree',                      color: '#15803d' },
+      { key: 'BBumboo Tree',              color: '#15803d' },
+      { key: 'Tree-0 Bellow 0.30CM',      color: '#15803d' },
+      { key: 'Tree-1 0.30CM TO 0.60CM',   color: '#15803d' },
+      { key: 'Tree-2 0.60CM TO 0.90CM',   color: '#15803d' },
+      { key: 'Tree-3 0.90CM. TO 1.80CM',  color: '#15803d' },
+      { key: 'Tree-4 1.80CM TO ABOVE',    color: '#15803d' },
+      { key: 'Paved Tiles',               color: '#e2e8f0' },
+      { key: 'Plateform',                 color: '#e2e8f0' },
+      { key: 'Parking',                   color: '#cbd5e1' },
     ],
   },
   {
     heading: 'Roads & Paths',
     items: [
-      { key: 'road',       label: 'Roads',      color: '#94a3b8' },
-      { key: 'footpath',   label: 'Footpaths',  color: '#c4a882' },
-      { key: 'paved_area', label: 'Paved Areas', color: '#e2e8f0' },
-      { key: 'parking',    label: 'Parking',    color: '#cbd5e1' },
+      { key: 'PCC Road',                  color: '#94a3b8' },
+      { key: 'Existing Matellaed Road',   color: '#94a3b8' },
+      { key: 'Divider',                   color: '#94a3b8' },
+      { key: 'Footpath',                  color: '#c4a882' },
+      { key: 'Open Drain',                color: '#6ee7b7' },
     ],
   },
   {
     heading: 'Utilities (Above Ground)',
     items: [
-      { key: 'electric_pole', label: 'Electric Poles',  color: '#f59e0b' },
-      { key: 'lamp_post',     label: 'Lamp Posts',      color: '#fde68a' },
-      { key: 'electric_box',  label: 'Electric Boxes',  color: '#eab308' },
-      { key: 'cctv_camera',   label: 'CCTV Cameras',    color: '#ef4444' },
-      { key: 'manhole',       label: 'Manholes',        color: '#6366f1' },
-      { key: 'water_tank',    label: 'Water Tanks',     color: '#0ea5e9' },
-      { key: 'water_point',   label: 'Hand Pumps / Wells', color: '#7dd3fc' },
-      { key: 'transformer',   label: 'Transformers',    color: '#eab308' },
-      { key: 'generator',     label: 'Generators',      color: '#ca8a04' },
-      { key: 'fire_safety',   label: 'Fire Points',     color: '#dc2626' },
+      { key: 'Lamp Pole',                 color: '#fde68a' },
+      { key: 'Electric Pole',             color: '#f59e0b' },
+      { key: 'Telephone Pole',            color: '#f59e0b' },
+      { key: 'Electric J Box',            color: '#eab308' },
+      { key: 'Earth Pit',                 color: '#eab308' },
+      { key: 'CCTV',                      color: '#ef4444' },
+      { key: 'Main Hole',                 color: '#6366f1' },
+      { key: 'Chambers (DCH_CHM_WCHM)',   color: '#6366f1' },
+      { key: 'Drain Hole',                color: '#6366f1' },
+      { key: 'Water Tank',                color: '#0ea5e9' },
+      { key: 'Seftic Tank_Tank',          color: '#0ea5e9' },
+      { key: 'Bore Well',                 color: '#7dd3fc' },
+      { key: 'Hand Pump',                 color: '#7dd3fc' },
+      { key: 'Generator',                 color: '#ca8a04' },
+      { key: 'Fire Box',                  color: '#dc2626' },
+      { key: 'Fire Point',                color: '#dc2626' },
+      { key: 'Sign Board',                color: '#94a3b8' },
+      { key: 'Sitting Bench',             color: '#94a3b8' },
+      { key: 'Chairs',                    color: '#94a3b8' },
     ],
   },
 ];
@@ -147,18 +223,50 @@ function LegendSwatch({ color, type, stroke }) {
 export default function Portal() {
   const navigate = useNavigate();
   const [activeComplex, setActiveComplex] = useState('dda');
-  const [layers, setLayers]               = useState({ topo: true, labels: true });
-  const [inventoryOpen, setInventoryOpen] = useState(true);
+  const [layerVisibility, setLayerVisibility] = useState(
+    () => {
+      const vis = {};
+      INVENTORY_GROUPS.forEach(g => g.items.forEach(i => { vis[i.key] = true; }));
+      return vis;
+    }
+  );
+  const [showLabels, setShowLabels] = useState(true);
   const [legendOpen, setLegendOpen]       = useState(false);
   const toggleLegend = () => setLegendOpen(o => !o);
-  const [indoorModal, setIndoorModal]     = useState(null); // { dxfLayer } | null
+  const [showIndoor, setShowIndoor]         = useState(false);
+  const [indoorLayers, setIndoorLayers]     = useState({ walls: true, rooms: true, doors: true, windows: true, labels: true });
+  const toggleIndoorLayer = (key) => setIndoorLayers(prev => ({ ...prev, [key]: !prev[key] }));
+  const [showTopoLayer, setShowTopoLayer]     = useState(true);
+  const [showUnderground, setShowUnderground] = useState(true);
+  const [ugVisibility, setUgVisibility]     = useState({ water_pipe: true, drainage: true, electrical_conduit: true, telecom_cable: true });
+  const toggleUgLayer = (key) => setUgVisibility(prev => ({ ...prev, [key]: !prev[key] }));
   const [assetModal, setAssetModal]       = useState(null); // { buildingName, assets } | null
-  const [highlightType, setHighlightType] = useState(null);
+  const mapData        = useMemo(() => getMapData(activeComplex), [activeComplex]);
+  const inventory      = useMemo(() => getInventory(activeComplex), [activeComplex]);
+  const layerInventory = useMemo(() => getInventoryByLayer(activeComplex), [activeComplex]);
+  const total          = useMemo(() => Object.values(inventory).reduce((a,b) => a+b, 0), [inventory]);
 
-  const mapData     = useMemo(() => getMapData(activeComplex), [activeComplex]);
-  const inventory   = useMemo(() => getInventory(activeComplex), [activeComplex]);
-  const total       = useMemo(() => Object.values(inventory).reduce((a,b) => a+b, 0), [inventory]);
-  const assetTotals = useMemo(() => getAssetTotals(activeComplex), [activeComplex]);
+  const hiddenDxfLayers = useMemo(
+    () => Object.entries(layerVisibility).filter(([, v]) => !v).map(([k]) => k),
+    [layerVisibility]
+  );
+
+  // Compute what to actually pass to MapView — empty FC when toggled off
+  const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+  const topoData = useMemo(
+    () => showTopoLayer ? mapData.topo : EMPTY_FC,
+    [showTopoLayer, mapData.topo] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const undergroundData = useMemo(() => {
+    if (!showUnderground || !mapData.underground) return EMPTY_FC;
+    const hidden = Object.entries(ugVisibility).filter(([,v]) => !v).map(([k]) => k);
+    if (hidden.length === 0) return mapData.underground;
+    return {
+      type: 'FeatureCollection',
+      features: mapData.underground.features.filter(f => !hidden.includes(f.properties.asset_type)),
+    };
+  }, [showUnderground, ugVisibility, mapData.underground]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleDxfLayer = (key) => setLayerVisibility(prev => ({ ...prev, [key]: !prev[key] }));
 
   // Lookup map: building_id or dxf_layer → asset data
   // building_id takes priority for buildings that have one (BC-01, SPB-01, SH-01…)
@@ -182,36 +290,6 @@ export default function Portal() {
   const mapInstanceRef = useRef(null);
   const handleMapReady = useCallback((map) => { mapInstanceRef.current = map; }, []);
 
-  const flyToAssetType = useCallback((assetType) => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-    const features = [
-      ...(mapData.topo?.features ?? []),
-      ...(mapData.underground?.features ?? []),
-    ].filter(f => f.properties.asset_type === assetType);
-    if (features.length === 0) return;
-
-    let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
-    const expand = ([lon, lat]) => {
-      if (lon < minLon) minLon = lon;
-      if (lat < minLat) minLat = lat;
-      if (lon > maxLon) maxLon = lon;
-      if (lat > maxLat) maxLat = lat;
-    };
-    features.forEach(f => {
-      const g = f.geometry;
-      if (g.type === 'Point')           expand(g.coordinates);
-      else if (g.type === 'LineString') g.coordinates.forEach(expand);
-      else if (g.type === 'Polygon')    g.coordinates[0].forEach(expand);
-    });
-
-    if (features.length === 1 && features[0].geometry.type === 'Point') {
-      map.flyTo({ center: features[0].geometry.coordinates, zoom: 19, duration: 800 });
-    } else {
-      map.fitBounds([[minLon, minLat], [maxLon, maxLat]], { padding: 80, maxZoom: 19, duration: 800 });
-    }
-  }, [mapData]);
-
   const camConfig = useMemo(() => {
     if (activeComplex === 'all') return ALL_VIEW;
     const c = COMPLEXES.find(c => c.id === activeComplex);
@@ -219,8 +297,6 @@ export default function Portal() {
   }, [activeComplex]);
 
   const activeInfo  = COMPLEXES.find(c => c.id === activeComplex) ?? null;
-  const toggleLayer = key => setLayers(prev => ({ ...prev, [key]: !prev[key] }));
-  const closeModal  = () => setIndoorModal(null);
 
   const TOPO_TO_BUILDING_NAME = {
     'Badminton court':    'Bedminton Hall',
@@ -308,39 +384,14 @@ export default function Portal() {
       <div className="portal-body">
         <aside className="portal-sidebar">
 
-          {/* Layer toggles */}
-          <div className="sidebar-section">
-            <p className="sidebar-heading">Layers</p>
-            <div className="layer-item">
-              <div className="layer-info">
-                <span className="layer-dot topo" />
-                <div>
-                  <div className="layer-name">Topographical</div>
-                  <div className="layer-desc">Structures, courts, roads, utilities</div>
-                </div>
-              </div>
-              <div className={`toggle ${layers.topo ? 'on' : ''}`} onClick={() => toggleLayer('topo')} />
-            </div>
-            <div className="layer-item">
-              <div className="layer-info">
-                <span className="layer-dot" style={{ background: '#1e293b' }} />
-                <div>
-                  <div className="layer-name">Labels</div>
-                  <div className="layer-desc">Feature names from survey drawing</div>
-                </div>
-              </div>
-              <div className={`toggle ${layers.labels ? 'on' : ''}`} onClick={() => toggleLayer('labels')} />
-            </div>
-          </div>
-
-          {/* Internal drawing */}
+          {/* Internal Drawing toggle */}
           <div className="sidebar-section">
             <button
-              onClick={() => setIndoorModal({})}
+              onClick={() => setShowIndoor(v => !v)}
               style={{
                 width: '100%',
                 padding: '9px 14px',
-                background: 'var(--ink)',
+                background: showIndoor ? 'var(--gold)' : 'var(--ink)',
                 color: '#fff',
                 border: 'none',
                 borderRadius: 'var(--r-sm)',
@@ -350,116 +401,150 @@ export default function Portal() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
+                transition: 'background .15s',
               }}
             >
               <span style={{ fontSize: 15 }}>⬡</span>
-              Internal Drawing
+              {showIndoor ? 'Topo Survey' : 'Internal Drawing'}
             </button>
           </div>
 
-          {/* Complex info */}
-          {activeInfo && (
+          {showIndoor ? (
+            /* Indoor layer controls */
             <div className="sidebar-section">
-              <p className="sidebar-heading">Complex Info</p>
-              <div className="complex-info-row"><span>Name</span><span>{activeInfo.name}</span></div>
-              <div className="complex-info-row"><span>Location</span><span>{activeInfo.location}</span></div>
-              <div className="complex-info-row"><span>Area</span><span>{activeInfo.area}</span></div>
-              <div className="complex-info-row"><span>Total Assets</span><span>{total}</span></div>
-            </div>
-          )}
-
-          {/* Inventory */}
-          <div className="sidebar-section">
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer', userSelect:'none' }}
-                 onClick={() => setInventoryOpen(o => !o)}>
-              <p className="sidebar-heading" style={{ margin:0 }}>Inventory</p>
-              <span style={{ fontSize:12, color:'var(--text-muted)' }}>{inventoryOpen ? '▲' : '▼'}</span>
-            </div>
-            {inventoryOpen && (
-              <div style={{ marginTop:14 }}>
-                {INVENTORY_GROUPS.map(group => {
-                  const groupTotal = group.items.reduce((s,i) => s + (inventory[i.key] ?? 0), 0);
-                  if (groupTotal === 0) return null;
-                  return (
-                    <div key={group.heading} style={{ marginBottom:16 }}>
-                      <p style={{ fontSize:10, fontWeight:700, letterSpacing:'.07em', textTransform:'uppercase', color:'var(--gold)', marginBottom:8 }}>
-                        {group.heading}
-                      </p>
-                      <div className="inventory-list">
-                        {group.items.map(({ key, label, color }) => {
-                          const cnt = inventory[key] ?? 0;
-                          if (cnt === 0) return null;
-                          return (
-                            <div key={key} className="inventory-row inventory-row--clickable"
-                              onClick={() => {
-                                flyToAssetType(key);
-                                setHighlightType(prev => prev === key ? null : key);
-                              }}
-                              title={highlightType === key ? 'Click to clear highlight' : `Zoom & highlight ${label}`}
-                              style={highlightType === key ? { background:'#F7EDD8', borderRadius:6 } : {}}
-                            >
-                              <div className="inventory-row-label" style={highlightType === key ? { color:'#9E7230', fontWeight:600 } : {}}>
-                                <span className="inventory-dot" style={{ background: color }} />
-                                {label}
-                              </div>
-                              <span className="inventory-count">{cnt}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-                <div className="inventory-total">
-                  <span>Total Assets</span>
-                  <span>{total}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Building Equipment */}
-          <div className="sidebar-section">
-            <p className="sidebar-heading">Building Equipment</p>
-            <div className="inventory-list">
-              {ASSET_TYPES.map(({ key, label, icon }) => {
-                const cnt = assetTotals[key] ?? 0;
-                if (cnt === 0) return null;
+              <p className="sidebar-heading">Floor Plan Layers</p>
+              {[
+                { key: 'rooms',   label: 'Rooms',   color: '#6b7280' },
+                { key: 'walls',   label: 'Walls',   color: '#334155' },
+                { key: 'doors',   label: 'Doors',   color: '#f97316' },
+                { key: 'windows', label: 'Windows', color: '#38bdf8' },
+                { key: 'labels',  label: 'Labels',  color: '#1e293b' },
+              ].map(({ key, label, color }) => {
+                const isOn = indoorLayers[key];
                 return (
-                  <div key={key} className="inventory-row">
-                    <div className="inventory-row-label">
-                      <span style={{ fontSize: 13, lineHeight: 1 }}>{icon}</span>
-                      {label}
+                  <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                      <span style={{ fontSize: 12, color: isOn ? 'var(--text)' : 'var(--text-muted)' }}>{label}</span>
                     </div>
-                    <span className="inventory-count">{cnt}</span>
+                    <div className={`toggle ${isOn ? 'on' : ''}`} style={{ transform: 'scale(0.8)', transformOrigin: 'right center' }} onClick={() => toggleIndoorLayer(key)} />
                   </div>
                 );
               })}
-              <div className="inventory-total" style={{ marginTop: 8 }}>
-                <span>Total Assets</span>
-                <span>{Object.values(assetTotals).reduce((a, b) => a + b, 0)}</span>
-              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* Topo layer toggles */}
+              <div className="sidebar-section">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showTopoLayer ? 8 : 0 }}>
+                  <p className="sidebar-heading" style={{ margin: 0 }}>Topo Survey</p>
+                  <div className={`toggle ${showTopoLayer ? 'on' : ''}`} style={{ transform: 'scale(0.8)', transformOrigin: 'right center' }} onClick={() => setShowTopoLayer(v => !v)} />
+                </div>
+                {showTopoLayer && INVENTORY_GROUPS.map(group => {
+                  const visibleItems = group.items.filter(i => (layerInventory[i.key] ?? 0) > 0);
+                  if (visibleItems.length === 0) return null;
+                  return (
+                    <div key={group.heading} style={{ marginBottom: 12 }}>
+                      <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 6, marginTop: 4 }}>
+                        {group.heading}
+                      </p>
+                      {visibleItems.map(({ key, color }) => {
+                        const cnt = layerInventory[key] ?? 0;
+                        const isOn = layerVisibility[key] ?? true;
+                        return (
+                          <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', gap: 8 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 7, flex: 1, minWidth: 0 }}>
+                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                              <span style={{ fontSize: 12, color: isOn ? 'var(--text)' : 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {dxfLabel(key)}
+                              </span>
+                              <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto', flexShrink: 0 }}>{cnt}</span>
+                            </div>
+                            <div className={`toggle ${isOn ? 'on' : ''}`} style={{ transform: 'scale(0.8)', transformOrigin: 'right center', flexShrink: 0 }} onClick={() => toggleDxfLayer(key)} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+                {showTopoLayer && (
+                  <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 4 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#1e293b', flexShrink: 0 }} />
+                        <span style={{ fontSize: 12, color: showLabels ? 'var(--text)' : 'var(--text-muted)' }}>Labels</span>
+                      </div>
+                      <div className={`toggle ${showLabels ? 'on' : ''}`} style={{ transform: 'scale(0.8)', transformOrigin: 'right center' }} onClick={() => setShowLabels(v => !v)} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Underground utilities */}
+              <div className="sidebar-section">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <p className="sidebar-heading" style={{ margin: 0 }}>Underground Utilities</p>
+                  <div className={`toggle ${showUnderground ? 'on' : ''}`} style={{ transform: 'scale(0.8)', transformOrigin: 'right center' }} onClick={() => setShowUnderground(v => !v)} />
+                </div>
+                {showUnderground && [
+                  { key: 'water_pipe',         label: 'Water Lines',   color: '#0ea5e9' },
+                  { key: 'drainage',            label: 'Sewer / Drain', color: '#10b981' },
+                  { key: 'electrical_conduit',  label: 'Electrical',    color: '#f97316' },
+                  { key: 'telecom_cable',       label: 'Telecom Cable', color: '#a855f7' },
+                ].map(({ key, label, color }) => {
+                  const isOn = ugVisibility[key];
+                  return (
+                    <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <span style={{ width: 18, height: 3, background: color, borderRadius: 2, flexShrink: 0 }} />
+                        <span style={{ fontSize: 12, color: isOn ? 'var(--text)' : 'var(--text-muted)' }}>{label}</span>
+                      </div>
+                      <div className={`toggle ${isOn ? 'on' : ''}`} style={{ transform: 'scale(0.8)', transformOrigin: 'right center' }} onClick={() => toggleUgLayer(key)} />
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Complex info */}
+              {activeInfo && (
+                <div className="sidebar-section">
+                  <p className="sidebar-heading">Complex Info</p>
+                  <div className="complex-info-row"><span>Name</span><span>{activeInfo.name}</span></div>
+                  <div className="complex-info-row"><span>Location</span><span>{activeInfo.location}</span></div>
+                  <div className="complex-info-row"><span>Area</span><span>{activeInfo.area}</span></div>
+                  <div className="complex-info-row"><span>Total Features</span><span>{total}</span></div>
+                </div>
+              )}
+            </>
+          )}
 
 
         </aside>
 
-        <MapView
-          topo={mapData.topo}
-          underground={null}
-          labels={mapData.labels}
-          layers={layers}
-          center={camConfig.center}
-          zoom={camConfig.zoom}
-          pitch={camConfig.pitch}
-          bearing={camConfig.bearing}
-          complexId={activeComplex}
-          onMapReady={handleMapReady}
-          buildingAssets={buildingAssets}
-          onBuildingClick={handleBuildingClick}
-          highlightType={highlightType}
-        />
+        {showIndoor ? (
+          <IndoorView
+            indoor={mapData.indoor}
+            layers={indoorLayers}
+            complexId={activeComplex}
+          />
+        ) : (
+          <MapView
+            topo={topoData}
+            underground={undergroundData}
+            labels={showTopoLayer ? mapData.labels : EMPTY_FC}
+            hiddenDxfLayers={hiddenDxfLayers}
+            showLabels={showLabels}
+            center={camConfig.center}
+            zoom={camConfig.zoom}
+            pitch={camConfig.pitch}
+            bearing={camConfig.bearing}
+            complexId={activeComplex}
+            onMapReady={handleMapReady}
+            buildingAssets={buildingAssets}
+            onBuildingClick={handleBuildingClick}
+            highlightType={null}
+          />
+        )}
       </div>
 
       {/* Building asset modal */}
@@ -503,27 +588,6 @@ export default function Portal() {
         </div>
       )}
 
-      {/* Indoor floor plan modal — renders the PDF directly */}
-      {indoorModal && (
-        <div className="indoor-modal-overlay" onClick={closeModal}>
-          <div className="indoor-modal" onClick={e => e.stopPropagation()}>
-            <div className="indoor-modal-header">
-              <div style={{ flex:1 }}>
-                <div className="indoor-modal-title">Internal Drawing</div>
-                <div className="indoor-modal-sub">Poorvi Delhi Khel Parisar — All Portions</div>
-              </div>
-              <button className="indoor-modal-close" onClick={closeModal}>✕</button>
-            </div>
-            <div style={{ flex:1, overflow:'hidden', background:'var(--cream-50)' }}>
-              <img
-                src="/floor_plan_internal.png"
-                alt="Poorvi Delhi Khel Parisar Internal Drawing"
-                style={{ width:'100%', height:'auto', display:'block', marginTop:'-23.5%' }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -18,28 +18,59 @@ const UNDERGROUND_LAYER_IDS = [
 const LABEL_LAYER_IDS = [
   'lbl-buildings', 'lbl-sports', 'lbl-green', 'lbl-water',
   'lbl-gates', 'lbl-manholes', 'lbl-water-pts', 'lbl-watch',
-  'lbl-underground',
+  'lbl-underground', 'lbl-dxf-text',
 ];
 
 /* ── Typo corrections for DXF layer names (surveyor errors only) ── */
 const TYPO_CORRECTIONS = {
-  'Fountion':         'Fountain',
-  'Swimming Poll':    'Swimming Pool',
-  'voliball court':   'Volleyball Court',
-  'Sketing Area':     'Skating Area',
-  'Basket Ball ':     'Basketball',
-  'Cctv':             'CCTV',
-  'COMPOUND_WALL':    'Compound Wall',
-  'Green_Belt':       'Green Belt',
-  'LAMP-POST':        'Lamp Post',
-  'ELECTRIC-POLE':    'Electric Pole',
-  'ELECTRIC BOX':     'Electric Box',
-  'ELECTRIC J BOX':   'Electric Junction Box',
-  'FLAG POLE':        'Flag Pole',
-  'MAIN HOLE':        'Manhole',
-  'WATER TANK':       'Water Tank',
-  'GATE':             'Gate',
-  'FENCE':            'Fence',
+  // Old DXF spellings
+  'Fountion':                  'Fountain',
+  'Swimming Poll':             'Swimming Pool',
+  'voliball court':            'Volleyball Court',
+  'Sketing Area':              'Skating Area',
+  'Basket Ball ':              'Basketball',
+  'Cctv':                      'CCTV',
+  'COMPOUND_WALL':             'Compound Wall',
+  'Green_Belt':                'Green Belt',
+  'LAMP-POST':                 'Lamp Post',
+  'ELECTRIC-POLE':             'Electric Pole',
+  'ELECTRIC BOX':              'Electric Box',
+  'ELECTRIC J BOX':            'Electric Junction Box',
+  'FLAG POLE':                 'Flag Pole',
+  'MAIN HOLE':                 'Manhole',
+  'WATER TANK':                'Water Tank',
+  'GATE':                      'Gate',
+  'FENCE':                     'Fence',
+  // New DXF layer name fixes
+  'Chambers (DCH_CHM_WCHM)':  'Chamber',
+  'Drain Hole':                'Drain Hole',
+  'Main Hole':                 'Manhole',
+  'Seftic Tank_Tank':          'Septic Tank',
+  'Basket Ball  Playground':   'Basketball Court',
+  'Volleyball Play Groud':     'Volleyball Court',
+  'Kabaddi Khel Ground':       'Kabaddi Court',
+  'Foofball Ground':           'Football Ground',
+  'Building Residency':        'Residential Building',
+  'Building _Glass':           'Glass Building',
+  'Existing Matellaed Road':   'Metalled Road',
+  'Fence Wire':                'Fence',
+  'Draft Wall':                'Wall',
+  'BBumboo Tree':              'Bamboo Tree',
+  'Tree-0 Bellow 0.30CM':     'Tree (< 30cm)',
+  'Tree-1 0.30CM TO 0.60CM':  'Tree (30–60cm)',
+  'Tree-2 0.60CM TO 0.90CM':  'Tree (60–90cm)',
+  'Tree-3 0.90CM. TO 1.80CM': 'Tree (90cm–1.8m)',
+  'Tree-4 1.80CM TO ABOVE':   'Tree (> 1.8m)',
+  'High Transmission Tower HT': 'HT Tower',
+  'Culvert_Brdige':            'Culvert / Bridge',
+  'Underpass Road.':           'Underpass Road',
+  'Under Copnstruction Work':  'Under Construction',
+  'Temprorary Shop':           'Temporary Shop',
+  'Electric J Box':            'Electric Junction Box',
+  'IGL Gas':                   'IGL Gas Pipe',
+  'ECL-OFC':                   'OFC Cable',
+  'BSNL':                      'BSNL Cable',
+  'High Transmission HT Line': 'HT Line',
 };
 
 function dxfDisplayName(dxfLayer) {
@@ -168,10 +199,11 @@ function CompassRose({ bearing, onResetNorth }) {
   );
 }
 
-export default function MapView({ topo, underground, layers, center, zoom, pitch = 0, bearing = 0, complexId, onBuildingClick, onMapReady, buildingAssets, highlightType = null }) {
+export default function MapView({ topo, underground, labels, hiddenDxfLayers = [], showLabels = true, center, zoom, pitch = 0, bearing = 0, complexId, onBuildingClick, onMapReady, buildingAssets, highlightType = null }) {
   const containerRef        = useRef(null);
   const mapRef              = useRef(null);
   const popupRef            = useRef(null);
+  const baseFiltersRef      = useRef({});
   const buildingAssetsRef   = useRef(buildingAssets);
   const onBuildingClickRef  = useRef(onBuildingClick);
   const [mapBearing, setMapBearing] = useState(bearing);
@@ -198,8 +230,9 @@ export default function MapView({ topo, underground, layers, center, zoom, pitch
 
     map.on('load', () => {
       const EMPTY_FC = { type: 'FeatureCollection', features: [] };
-      map.addSource('topo-src', { type: 'geojson', data: topo    ?? EMPTY_FC });
-      map.addSource('ug-src',   { type: 'geojson', data: underground ?? EMPTY_FC });
+      map.addSource('topo-src',    { type: 'geojson', data: topo         ?? EMPTY_FC });
+      map.addSource('ug-src',      { type: 'geojson', data: underground  ?? EMPTY_FC });
+      map.addSource('labels-src',  { type: 'geojson', data: labels       ?? EMPTY_FC });
 
       /* ── Topo: area fills ──────────────────────────── */
       // Compound wall / boundary
@@ -297,6 +330,11 @@ export default function MapView({ topo, underground, layers, center, zoom, pitch
       map.addLayer({ id: 'furniture', type: 'circle', source: 'topo-src',
         filter: inFilter(['furniture','sign','bm_pillar','fire_safety']),
         paint: { 'circle-radius': 3, 'circle-color': '#94a3b8' } });
+
+      /* ── Capture base filters for per-group visibility ── */
+      TOPO_LAYER_IDS.forEach(id => {
+        if (map.getLayer(id)) baseFiltersRef.current[id] = map.getFilter(id);
+      });
 
       /* ── Underground layers ───────────────────────── */
       map.addLayer({ id: 'ug-water', type: 'line', source: 'ug-src',
@@ -405,6 +443,26 @@ export default function MapView({ topo, underground, layers, center, zoom, pitch
         },
       });
 
+      // DXF text annotations (Text layer entities from surveyor's drawing)
+      map.addLayer({
+        id: 'lbl-dxf-text', type: 'symbol', source: 'labels-src',
+        minzoom: 15,
+        layout: {
+          'text-field': ['get', 'text'],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 10,
+          'text-anchor': 'center',
+          'text-max-width': 10,
+          'text-allow-overlap': false,
+          'text-padding': 2,
+        },
+        paint: {
+          'text-color': '#334155',
+          'text-halo-color': 'rgba(255,255,255,0.85)',
+          'text-halo-width': 1.4,
+        },
+      });
+
       /* ── Click interactions ────────────────────────── */
       // Priority order: points → lines → specific fills → large area fills
       // A single handler prevents green-fill overwriting sports-fill when they overlap
@@ -465,30 +523,52 @@ export default function MapView({ topo, underground, layers, center, zoom, pitch
     return () => { popupRef.current?.remove(); map.remove(); mapRef.current = null; onMapReady?.(null); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Fly when complex changes
+  // Update source data when data props change (no camera movement)
+  const EMPTY_FC = { type: 'FeatureCollection', features: [] };
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const apply = () => {
-      const EMPTY = { type: 'FeatureCollection', features: [] };
-      map.getSource('topo-src')?.setData(topo       ?? EMPTY);
-      map.getSource('ug-src')?.setData(underground  ?? EMPTY);
-      map.flyTo({ center, zoom, duration: 900, essential: true });
+      map.getSource('topo-src')?.setData(topo        ?? EMPTY_FC);
+      map.getSource('ug-src')?.setData(underground   ?? EMPTY_FC);
+      map.getSource('labels-src')?.setData(labels    ?? EMPTY_FC);
     };
     if (map.isStyleLoaded()) apply(); else map.once('load', apply);
-  }, [complexId, topo, underground, center, zoom]);
+  }, [topo, underground, labels]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Toggle layer visibility
+  // Fly camera only when complex changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const fly = () => map.flyTo({ center, zoom, duration: 900, essential: true });
+    if (map.isStyleLoaded()) fly(); else map.once('load', fly);
+  }, [complexId, center, zoom]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Toggle label visibility
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.isStyleLoaded()) return;
-    const set = (ids, visible) => ids.forEach(id => {
-      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+    LABEL_LAYER_IDS.forEach(id => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', showLabels ? 'visible' : 'none');
     });
-    set(TOPO_LAYER_IDS,        layers.topo);
-    set(UNDERGROUND_LAYER_IDS, layers.underground);
-    set(LABEL_LAYER_IDS,       layers.labels ?? true);
-  }, [layers]);
+  }, [showLabels]);
+
+  // Filter topo layers to hide features whose dxf_layer is in hiddenDxfLayers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    const hidden = hiddenDxfLayers ?? [];
+    TOPO_LAYER_IDS.forEach(id => {
+      if (!map.getLayer(id)) return;
+      const base = baseFiltersRef.current[id];
+      if (!base) return;
+      if (hidden.length === 0) {
+        map.setFilter(id, base);
+      } else {
+        map.setFilter(id, ['all', base, ['!', ['in', ['get', 'dxf_layer'], ['literal', hidden]]]]);
+      }
+    });
+  }, [hiddenDxfLayers]);
 
   // Update highlight layers when highlightType changes
   useEffect(() => {
@@ -501,7 +581,7 @@ export default function MapView({ topo, underground, layers, center, zoom, pitch
       });
       return;
     }
-    const typeMatch = ['==', ['get', 'asset_type'], highlightType];
+    const typeMatch = ['==', ['get', 'dxf_layer'], highlightType];
     const isPoint   = ['==', ['geometry-type'], 'Point'];
     const notPoint  = ['!=', ['geometry-type'], 'Point'];
     if (map.getLayer('hl-fill'))        map.setFilter('hl-fill',        ['all', typeMatch, ['==', ['geometry-type'], 'Polygon']]);
