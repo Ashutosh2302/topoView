@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, User, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowRight } from 'lucide-react';
 import { login, getSession } from '../auth';
 
 function ArkMark({ size = 44 }) {
@@ -42,7 +42,7 @@ function Contours() {
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [userId, setUserId] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [remember, setRemember] = useState(false);
@@ -54,16 +54,20 @@ export default function Login() {
   const onSubmit = e => {
     e.preventDefault();
     setError('');
-    if (!userId.trim() || !password) {
-      setError('Please enter your User ID and password.');
+    if (!email.trim() || !password) {
+      setError('Please enter your email and password.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address.');
       return;
     }
     setLoading(true);
     setTimeout(() => {
-      const session = login(userId, password, remember);
+      const session = login(email, password, remember);
       setLoading(false);
       if (!session) {
-        setError('Invalid User ID or password. Please try again.');
+        setError('Invalid email or password. Please try again.');
         return;
       }
       navigate(location.state?.from ?? '/', { replace: true });
@@ -116,11 +120,11 @@ export default function Login() {
           <p className="login-sub">Use your ARK Services credentials to access the survey portal.</p>
 
           <form onSubmit={onSubmit} noValidate>
-            <label className="login-label" htmlFor="uid">User ID</label>
+            <label className="login-label" htmlFor="email">Work email</label>
             <div className="login-field">
-              <User size={16} />
-              <input id="uid" autoComplete="username" placeholder="e.g. ARK-SVY-0000"
-                value={userId} onChange={e => setUserId(e.target.value)} autoFocus />
+              <Mail size={16} />
+              <input id="email" type="email" autoComplete="email" placeholder="name@arkservices.in"
+                value={email} onChange={e => setEmail(e.target.value)} autoFocus />
             </div>
 
             <div className="login-label-row">
