@@ -2,6 +2,8 @@ import { useState, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MapView from '../components/MapView';
 import IndoorView from '../components/IndoorView';
+import { LogOut } from 'lucide-react';
+import { logout } from '../auth';
 import { COMPLEXES, ALL_VIEW, getMapData, getInventory, getInventoryByLayer, ASSET_TYPES, ASSETS_DATA } from '../data/complexes';
 
 // DXF layer display name corrections (matches MapView TYPO_CORRECTIONS)
@@ -356,6 +358,10 @@ export default function Portal() {
             <span>⬡</span> Legend
           </button>
           <span className="nav-badge">POC</span>
+          <button className="signout-btn" title="Sign out"
+            onClick={() => { logout(); navigate('/login', { replace: true }); }}>
+            <LogOut size={14} />
+          </button>
         </div>
       </nav>
 

@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { COMPLEXES, getInventory, getAssetTotals, ASSET_TYPES } from '../data/complexes';
+import { getSession, logout } from '../auth';
 
 // Placeholder complexes — show multi-complex capability even though only one is live
 const PLACEHOLDER_COMPLEXES = [
@@ -56,6 +58,12 @@ export default function Landing() {
         <div className="lv2-nav-logo">
           <span className="hero-logo-icon">⬡</span>
           TopoView
+        </div>
+        <div className="lv2-nav-right">
+          <span className="lv2-nav-user">{getSession()?.name} · ARK Services Pvt. Ltd.</span>
+          <button className="signout-btn" onClick={() => { logout(); navigate('/login', { replace: true }); }}>
+            <LogOut size={14} /> Sign out
+          </button>
         </div>
       </nav>
 
